@@ -1,0 +1,54 @@
+{
+  "initial": {
+    "articles": [
+      {
+        "id": 101,
+        "locale": "en-us",
+        "title": "Pair a screen",
+        "html_url": "https://support.optisigns.com/hc/en-us/articles/101",
+        "body": "<h2>Pair</h2><p>Enter the pairing code.</p>",
+        "updated_at": "2026-01-22T12:00:00Z",
+        "edited_at": "2026-01-22T09:00:00Z",
+        "created_at": "2026-01-01T08:30:00Z",
+        "section_id": 45
+      },
+      {
+        "id": 101,
+        "locale": "fr",
+        "title": "Associer un écran",
+        "html_url": "https://support.optisigns.com/hc/fr/articles/101",
+        "body": "<p>Saisissez le code.</p>",
+        "updated_at": "2026-01-22T12:00:00Z"
+      }
+    ],
+    "meta": {"has_more": true},
+    "links": {"next": "https://support.optisigns.com/api/v2/help_center/en-us/articles?page%5Bafter%5D=second&page%5Bsize%5D=100"}
+  },
+  "second": {
+    "articles": [
+      {
+        "id": 101,
+        "locale": "en-us",
+        "title": "Duplicate source record",
+        "html_url": "https://support.optisigns.com/hc/en-us/articles/101",
+        "body": "<p>Duplicate.</p>",
+        "updated_at": "2026-01-23T12:00:00Z"
+      },
+      {
+        "id": 102,
+        "locale": "en-us",
+        "title": "Pair a screen",
+        "html_url": "https://support.optisigns.com/hc/en-us/articles/102",
+        "body": "<p>Pair a second screen.</p>",
+        "updated_at": "2026-01-24T12:00:00+00:00"
+      }
+    ],
+    "meta": {"has_more": true},
+    "links": {"next": "https://support.optisigns.com/api/v2/help_center/en-us/articles?page%5Bafter%5D=terminal&page%5Bsize%5D=100"}
+  },
+  "terminal": {
+    "articles": [],
+    "meta": {"has_more": false},
+    "links": {"next": null}
+  }
+}
