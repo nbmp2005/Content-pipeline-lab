@@ -1,0 +1,7 @@
+# Contributing
+
+- Use Python with readable names and typed module boundaries. Keep source in `src/`, tests and fixtures in `tests/`, Markdown article data in `data/articles/`, and local sync state under `state/`. Use `main.py` as the eventual one-shot entry point.
+- Read configuration from the environment and document example values in `.env.sample`. Log counts, status and useful article or run identifiers. Keep credentials, raw secrets and private account data out of logs and samples. Surface source, normalization, provider and state failures at their boundary.
+- For a behavior change, trace the approved task to requirements and acceptance criteria, write a focused offline test, record valid RED, implement the smallest change, record GREEN, then refactor and rerun focused and relevant regressions. Record evidence under `sdd_artifacts/<feature>/reports/tdd-evidence.md`.
+- Use small deterministic fixtures and mocked source/provider responses for routine checks. If the proposed pytest and Ruff tools are adopted, verify `python -m pytest` and `ruff check .` in the feature plan. `git diff --check` applies to documentation edits. Run live smoke tests only through explicitly authorized checks.
+- Update affected contracts, KB links or change history when behavior or decisions change. Preserve approved artifacts and source evidence. Request approval before commit, push, deployment or destructive remote operations. [Repository instructions](../AGENTS.md)
