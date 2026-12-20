@@ -43,13 +43,19 @@ The PDF states a **70-point pass bar**. The four base criteria total 70 points. 
 - Excluded are account access and management, private screen status, user authentication, role or billing administration, screen management, direct creation or editing of assets, playlists or schedules, publishing, ticket creation, approval flows, dashboards, and a separate web UI.
 - Repository rules add source metadata preservation, idempotent sync with persistent state, retry safety, and TDD for behavior changes. The grading treatment of tests is separate from this repository policy. [Repository instructions](../../AGENTS.md)
 
+## Approved ingestion direction
+
+- **Corpus scope (REQ-02).** Support fetching and normalizing the entire public `en-us` corpus through the Help Center API. Development and testing can use a configurable article limit. The submitted solution must process at least 30 articles. [Verified corpus survey](source-analysis.md#public-english-corpus-survey)
+- **REQ-04** requires programmatic upload. Full-corpus vector-store ingestion depends on the selected AI provider's limits and cost.
+- **REQ-07** uses anonymous paginated public article listings and compares content with the last successful sync state. Upload only new or changed articles. The job runs without OptiSigns trial credentials or privileged Zendesk incremental export access. [Public API evidence](source-analysis.md#public-api)
+
 ## Unresolved for review
 
 | ID | Status | Question and impact |
 | --- | --- | --- |
-| OQ-01 | `INFERRED` | Is `en-us` with a broad sample of common help topics sufficient for the first 30 or more articles? The PDF specifies a minimum count and leaves locale, coverage, and the continuing article-selection rule open. |
-| OQ-02 | `UNKNOWN` | Which provider workflow supports API-loaded knowledge, the required UI screenshot, and honest embedding-count evidence? Verify file and chunk count availability before committing to an approach. |
+| OQ-01 | Closed | Full public `en-us` corpus support approved, with a configurable development and testing limit and a submission minimum of 30 processed articles. |
+| OQ-02 | `UNKNOWN` | Which provider supports API uploads, the required UI screenshot, and verifiable file and chunk counts? Confirm limits and cost before deciding how much of the full corpus to index. |
 | OQ-03 | `UNKNOWN` | Is a broader screenshot set expected? §2 names one YouTube screenshot, while the deliverables table says “sample questions.” REQ-05 captures the explicit minimum. |
 | OQ-04 | `UNKNOWN` | Which public host will give the daily job persistent state and a reviewer-accessible logs or last-run artifact link? |
 | OQ-05 | Closed | Eight user-reported interactions establish completion of the OptiSigns warm-up. Screenshots, exact timestamps, and independent account-state verification were unavailable. The provider-UI screenshot in REQ-05 remains pending. [Warm-up evidence](optibot-observations.md) |
-| OQ-06 | `INFERRED` | Is a paginated public listing with content comparison sufficient for the daily delta? The documented incremental route returned 401 anonymously on this host. See [source analysis](source-analysis.md#public-api). |
+| OQ-06 | Closed | Anonymous cursor-paginated listings and content comparison are approved for daily delta sync. The earlier incremental export probe returned HTTP 401. [Source analysis](source-analysis.md#public-api) |

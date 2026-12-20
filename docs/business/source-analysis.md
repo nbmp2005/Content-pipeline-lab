@@ -1,6 +1,12 @@
 # OptiSigns Help Center source analysis
 
-This sample covers the public English Help Center homepage, selected category and section pages, 10 article records, and a few anonymous JSON reads. The [source registry](../references/source-registry.md) records URLs, article IDs, taxonomy placement, and source timestamps.
+The initial discovery sample covers the public English Help Center homepage, selected category and section pages, 10 article records, and a few anonymous JSON reads. The corpus survey below extends that evidence. The [source registry](../references/source-registry.md) records URLs, article IDs, taxonomy placement, and source timestamps.
+
+## Public English corpus survey
+
+`OBSERVED` The anonymous `en-us` API survey returned **399 unique articles, 13 categories, and 74 sections**. The article listing used `page[size]=100` and followed `links.next` through four HTTP 200 responses with 100, 100, 100, and 99 records. The final page set `meta.has_more` to false.
+
+All 399 articles had a non-empty HTML `body` after trimming whitespace. The decoded body fields totaled **4,136,026 UTF-8 bytes (about 4.14 MB)**, excluding JSON metadata and linked assets. These figures measure the public source at the time of the survey. [Survey endpoints and timestamp](../references/source-registry.md#official-site-and-api-references)
 
 ## Taxonomy
 
@@ -48,9 +54,9 @@ Paths below are relative to `https://support.optisigns.com/api/v2/help_center/`.
 | Article list and detail | `OBSERVED` `en-us/articles.json` and `en-us/articles/{id}.json` returned HTTP 200 JSON. The list supported `sort_by=updated_at&sort_order=desc` across the first two cursor pages sampled. `DOCUMENTED` Zendesk also supports category- and section-scoped lists. |
 | Pagination | `OBSERVED` `page[size]=2` returned `links.next` and `meta.has_more`. The returned next link produced a second page with different articles. The offset list with `per_page=2` returned `next_page`. `DOCUMENTED` Follow cursor links until `meta.has_more` is false, or offset links until `next_page` is null. |
 | Article search | `OBSERVED` `articles/search.json` with locale `en-us` and query `YouTube` returned matching articles and a next-page link. |
-| Incremental listing | `DOCUMENTED` Zendesk describes an incremental article route with a Unix-epoch `start_time` filter and lists anonymous users among allowed callers. `OBSERVED` The documented request shape against this host returned HTTP 401 without credentials. |
+| Incremental listing | `DOCUMENTED` The endpoint reference lists anonymous callers for the `start_time` route, while Zendesk's dedicated export guide requires an agent or admin. `OBSERVED` The initial anonymous probe on the OptiSigns host returned HTTP 401, consistent with the dedicated guide. |
 | Rate limiting | `DOCUMENTED` Zendesk describes HTTP 429 and `Retry-After`. `UNKNOWN` This discovery did not establish the site's effective anonymous rate limit or caching behavior. |
 
 [Live API links and Zendesk references](../references/source-registry.md#official-site-and-api-references)
 
-`INFERRED` The observed public listing could support daily delta uploads by comparing normalized article content with the last successful sync state. The public Help Center REST endpoints are the ingestion source in scope. OptiSigns product and account GraphQL APIs are excluded. The initial locale and ongoing selection policy remain open for review. [Open questions](scope-and-requirements.md#unresolved-for-review)
+**Approved direction.** Use the anonymous public Help Center REST listing and compare normalized article content with the last successful sync state for daily delta uploads. OptiSigns account and product GraphQL APIs, trial credentials, and privileged incremental export access are outside the ingestion scope. [Approved ingestion direction](scope-and-requirements.md#approved-ingestion-direction)
