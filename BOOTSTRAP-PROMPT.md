@@ -41,10 +41,6 @@ repository-root/
 │       └── test-case-template.md
 ├── kb/
 │   └── README.md                       # explain KB is pending BA discovery
-├── plans/
-│   └── README.md                       # high-level roadmap only; feature plans live in SDD artifacts
-├── reviews/
-│   └── README.md
 ├── sdd_artifacts/
 │   └── README.md
 ├── agent_learn/
@@ -66,9 +62,10 @@ repository-root/
     └── .gitkeep
 ```
 
-The detailed KB files (`INDEX.md`, `CONSTITUTION.md`, `ARCHITECTURE.md`, `MODULES.md`, `GLOSSARY.md`, `CONTRIBUTING.md`, `ADR/`, `contracts/`, `modules/`, `flows/`, `patterns/`) must be created later by `$kb-init` after discovery evidence is reviewed. Do not fabricate their content during bootstrap.
+The detailed KB files (`INDEX.md`, `CHANGELOG.md`, `CONSTITUTION.md`, `ARCHITECTURE.md`, `MODULES.md`, `GLOSSARY.md`, `CONTRIBUTING.md`, `ADR/`, `contracts/`, `modules/`, `flows/`, `patterns/`) must be created later by `$kb-init` after discovery evidence is reviewed. Do not fabricate their content during bootstrap.
 
 Likewise, do not create a feature folder under `sdd_artifacts/` yet. `$sdd-specify` owns feature artifacts after discovery and KB approval.
+Later phases create `sdd_artifacts/<feature>/plan.md` and add verification evidence and reports under `sdd_artifacts/<feature>/reports/` as needed.
 
 ## File requirements
 

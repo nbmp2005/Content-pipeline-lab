@@ -10,7 +10,9 @@ A Python-based take-home project to ingest public OptiSigns Help Center articles
 - Business discovery: `docs/business/`
 - External technical references: `docs/references/`
 - Approved project knowledge: `kb/`
-- Feature specifications and plans: `sdd_artifacts/`
+- KB change history after initialization: `kb/CHANGELOG.md`
+- Feature specifications and plans: `sdd_artifacts/<feature>/spec.md` and `sdd_artifacts/<feature>/plan.md`
+- Feature verification evidence and reports: `sdd_artifacts/<feature>/reports/`
 
 ## Workflow
 

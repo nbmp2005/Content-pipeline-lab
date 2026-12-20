@@ -12,7 +12,7 @@ Read:
 1. `AGENTS.md`
 2. `sdd_artifacts/<feature>/spec.md`, `checklists/requirements.md`, `plan.md`, `test-plan.md`, `tasks.md`
 3. all relevant `sdd_artifacts/<feature>/contracts/`
-4. `sdd_artifacts/<feature>/tdd-evidence.md` if present
+4. `sdd_artifacts/<feature>/reports/tdd-evidence.md` and `sdd_artifacts/<feature>/reports/implementation-notes.md` if present
 5. `src/` files covered by the feature
 6. `tests/` relevant test modules and fixtures
 7. `kb/CONSTITUTION.md`, `kb/CONTRIBUTING.md`, relevant module contract
@@ -32,9 +32,9 @@ Read:
 
 ## Required output
 
-Create `reviews/test-review-<feature>-<YYYY-MM-DD>.md` with:
+Create `sdd_artifacts/<feature>/reports/` if needed and write `sdd_artifacts/<feature>/reports/test-review.md` with:
 
-- scope/files read;
+- review date and scope/files read;
 - summary status: `PASS`, `PASS WITH GAPS`, or `FAIL`;
 - FR/AC-to-test traceability matrix;
 - findings table with ID, severity, test/file, requirement, evidence, impact and recommendation;

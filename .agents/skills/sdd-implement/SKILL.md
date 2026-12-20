@@ -12,8 +12,9 @@ Read:
 1. `AGENTS.md`
 2. `kb/INDEX.md`, `CONSTITUTION.md`, `ARCHITECTURE.md`, `MODULES.md`, relevant modules/flows/contracts/ADRs, `GLOSSARY.md`, `CONTRIBUTING.md`
 3. `sdd_artifacts/<feature>/spec.md`
-4. `plan.md`, `research.md`, `data-model.md` (if present), all contracts, `test-plan.md`, `quickstart.md`, `tasks.md`
+4. `sdd_artifacts/<feature>/plan.md` and the feature's `research.md`, `data-model.md` (if present), contracts, `test-plan.md`, `quickstart.md`, and `tasks.md`
 5. `agent_learn/INDEX.md` and relevant lessons if present
+6. `sdd_artifacts/<feature>/reports/tdd-evidence.md` and `sdd_artifacts/<feature>/reports/implementation-notes.md` if present
 
 `spec.md`, `plan.md` and `tasks.md` are mandatory. If one is missing, stop and recommend the prior SDD phase.
 
@@ -44,7 +45,7 @@ After each task:
 2. Record exact command and actual result.
 3. Mark `[X]` only if definition of done and required evidence are satisfied.
 4. Otherwise leave `[ ]` or mark blocked with reason; never infer success.
-5. Record deviations and proposed new work in `agent_learn/lessons/` or a review report, not as unapproved scope expansion.
+5. Record deviations and proposed new work in the lesson record. If feature-specific verification details need a separate record, create `sdd_artifacts/<feature>/reports/` if needed and add dated entries to `sdd_artifacts/<feature>/reports/implementation-notes.md`. Keep proposed work pending approval.
 
 ## Required lesson record
 
@@ -57,4 +58,4 @@ Sections: tasks executed; what worked; failures and root causes; test evidence; 
 
 ## Finish report
 
-Report completed/total/blocked task IDs; changed files; RED/GREEN/refactor evidence; relevant regression and lint results; skipped live tests; deviations; lesson path; recommended next skill (`sdd-test-review`, then `sdd-analyze`). Do not automatically run later review skills.
+Report completed/total/blocked task IDs; changed files; RED/GREEN/refactor evidence; relevant regression and lint results; skipped live tests; deviations; lesson path and implementation-notes path when used; recommended next skill (`sdd-test-review`, then `sdd-analyze`). Do not automatically run later review skills.

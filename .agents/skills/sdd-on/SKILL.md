@@ -29,7 +29,8 @@ If KB is missing, recommend `$kb-init` and stop. If discovery is incomplete for 
 
 Inspect `sdd_artifacts/` and identify:
 - existing feature folders with same/similar scope;
-- `.intent`, `spec.md`, checklists, `plan.md`, `research.md`, contracts, `test-plan.md`, `tasks.md`;
+- `.intent`, `spec.md`, checklists, `sdd_artifacts/<feature>/plan.md`, `research.md`, contracts, `test-plan.md`, and `tasks.md`;
+- evidence and review status from the files in `sdd_artifacts/<feature>/reports/`, when present;
 - features partially implemented or waiting for review.
 
 Do not create or overwrite a feature if a similar one exists. Explain resume/update/new-feature options.

@@ -4,7 +4,7 @@ This package provides a Codex-oriented repository workflow for the OptiBot Mini-
 
 ## 1. Use a separate repository
 
-Create a new repository dedicated to the take-home. Do not use an unrelated Graduation/BugReproduction repository: its `.git`, `kb/`, `sdd_artifacts/`, `agent_learn/`, plans and reviews belong to another project.
+Create a new repository dedicated to the take-home. Do not use an unrelated Graduation/BugReproduction repository: its `.git`, `kb/`, `sdd_artifacts/` and `agent_learn/` belong to another project.
 
 ```powershell
 mkdir content-pipeline-lab
@@ -49,6 +49,8 @@ You must manually test the logged-in OptiBot and provide screenshots/transcripts
 9. Run `$sdd-test-review <feature>` → `$sdd-analyze <feature>` → `$sdd-converge <feature>` as needed.
 
 Do not skip human review gates. Do not ask the agent to implement during discovery or planning.
+
+Feature plans live at `sdd_artifacts/<feature>/plan.md`. The feature's `reports/` directory holds TDD evidence and review reports. `$kb-init` creates `kb/CHANGELOG.md` for project-wide history, and `$kb-update` appends entries there.
 
 ## 5. Scope reminder
 

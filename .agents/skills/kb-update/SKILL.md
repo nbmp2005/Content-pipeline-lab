@@ -8,7 +8,7 @@ description: "Update the approved OptiBot KB after a sourced requirement, produc
 ## Inputs to read
 
 1. `AGENTS.md`
-2. `kb/INDEX.md`
+2. `kb/INDEX.md` and `kb/CHANGELOG.md` if present
 3. `kb/CONSTITUTION.md`
 4. `docs/business/open-questions.md` and the relevant evidence record, if the change is evidence-driven
 5. The primary affected KB file(s)
@@ -47,7 +47,22 @@ Check all links; module/flow/contract cross-references; glossary terminology; de
 
 ## Output
 
-Write `reviews/kb-update-<YYYY-MM-DD>-<slug>.md` containing request, evidence classification, changed files, decision impact, validation checklist, affected specs/tasks and unresolved items. Do not modify implementation code.
+Append a structured entry to `kb/CHANGELOG.md` for each completed KB update. Preserve previous entries. If an initialized KB has no changelog yet, add a `# KB Changelog` heading and link the file from `kb/INDEX.md`.
+
+```markdown
+## YYYY-MM-DD — Change summary
+
+- Date:
+- Change request:
+- Evidence classification and source links:
+- Changed KB files:
+- Decision impact:
+- Affected specifications/tasks:
+- Validation results:
+- Unresolved items:
+```
+
+Use exact repo paths, requirement/task IDs where relevant, and actual validation results. Use `None` for an inapplicable field and `NOT RUN` for checks that were skipped. Check the new changelog and index links. Do not modify implementation code.
 
 ## Stop conditions
 

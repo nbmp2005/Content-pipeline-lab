@@ -60,7 +60,7 @@ Record: task ID; requirement/AC; expected observable behavior; allowed files; de
 
 ## Required evidence record
 
-Append a concise record to `sdd_artifacts/<feature>/tdd-evidence.md`:
+Create `sdd_artifacts/<feature>/reports/` if needed. Append a concise record to `sdd_artifacts/<feature>/reports/tdd-evidence.md`:
 
 ```markdown
 ### T014 — <task title>

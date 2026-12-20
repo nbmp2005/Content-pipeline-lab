@@ -13,8 +13,9 @@ Argument: feature name, or empty to inspect all feature folders. Read:
 2. `docs/assignment/take-home-requirements.md`
 3. relevant `docs/business/` source/observation/scope documents
 4. `kb/INDEX.md`, constitution, architecture, modules, relevant module/flow/contract/ADR/glossary files
-5. `sdd_artifacts/<feature>/spec.md`, checklist, `plan.md`, `research.md`, `data-model.md`, `contracts/`, `test-plan.md`, `quickstart.md`, `tasks.md`, `tdd-evidence.md`
-6. relevant `src/`, `tests/`, README, Dockerfile, deployment config and available logs/artifacts
+5. `sdd_artifacts/<feature>/spec.md`, checklist, `plan.md`, `research.md`, `data-model.md`, `contracts/`, `test-plan.md`, `quickstart.md`, `tasks.md`
+6. `sdd_artifacts/<feature>/reports/tdd-evidence.md`, `sdd_artifacts/<feature>/reports/test-review.md`, and `sdd_artifacts/<feature>/reports/implementation-notes.md` if present
+7. relevant `src/`, `tests/`, README, Dockerfile, deployment config and available logs/artifacts
 
 This skill is read-only except for the report it creates. Do not fix findings.
 
@@ -89,6 +90,6 @@ Do not report unverified suspicions as findings; put them under questions/limita
 
 ## Output
 
-Create `sdd_artifacts/<feature>/analysis-report.md` with scope, date, overall status, findings, severity counts, requirement coverage summary, TDD/test evidence, deployment readiness, constitution compliance and prioritized actions.
+For each inspected feature, create `sdd_artifacts/<feature>/reports/` if needed and write `sdd_artifacts/<feature>/reports/analysis-report.md` with scope, date, overall status, findings, severity counts, requirement coverage summary, TDD/test evidence, deployment readiness, constitution compliance and prioritized actions.
 
 Do not edit source, tests, spec, plan or tasks. Report if any artifact could not be inspected.

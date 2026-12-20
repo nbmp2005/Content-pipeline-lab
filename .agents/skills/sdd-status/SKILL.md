@@ -25,10 +25,16 @@ Read-only. Do not modify files, rerun tests, contact external APIs or infer succ
 - What unknowns remain?
 
 ### KB health
-Check `kb/INDEX.md`, constitution, architecture, modules, glossary, contributing, contracts, modules, flows, ADRs and cross-references. Report missing vs empty vs draft vs accepted distinctly.
+Check `kb/INDEX.md` and its link to `kb/CHANGELOG.md`, plus the constitution, architecture, modules, glossary, contributing, contracts, modules, flows, ADRs and cross-references. Report missing vs empty vs draft vs accepted distinctly.
 
 ### SDD feature status
-For each `sdd_artifacts/<feature>/`, inspect spec/checklist, plan/research, model, contracts, test plan, quickstart, tasks, TDD evidence, test review, analysis and convergence reports.
+For each `sdd_artifacts/<feature>/`, inspect spec/checklist, `plan.md`, research, model, contracts, test plan, quickstart, and tasks. Read these files under `sdd_artifacts/<feature>/reports/` when present:
+
+- `tdd-evidence.md`
+- `test-review.md`
+- `analysis-report.md`
+- `convergence-report.md`
+- `implementation-notes.md` (optional)
 
 Count tasks from actual checkbox states. Distinguish completed, pending, blocked and missing.
 

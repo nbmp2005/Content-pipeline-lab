@@ -7,7 +7,7 @@ description: "Compare an implemented OptiBot feature against approved requiremen
 
 ## Required inputs
 
-Read `AGENTS.md`, the latest `sdd_artifacts/<feature>/analysis-report.md` if present, then `spec.md`, `plan.md`, `tasks.md`, `research.md`, contracts, test plan, TDD evidence, relevant KB modules/flows, and affected `src/`/`tests/` files.
+Read `AGENTS.md`, then `sdd_artifacts/<feature>/reports/analysis-report.md`, `sdd_artifacts/<feature>/reports/test-review.md`, `sdd_artifacts/<feature>/reports/tdd-evidence.md`, and `sdd_artifacts/<feature>/reports/implementation-notes.md` if present. Read the feature's `spec.md`, `plan.md`, `tasks.md`, `research.md`, contracts, and test plan under `sdd_artifacts/<feature>/`, plus relevant KB modules/flows and affected `src/`/`tests/` files.
 
 If no feature can be identified, list existing feature directories and ask the user to select one. Do not choose arbitrarily.
 
@@ -28,6 +28,6 @@ Every gap must cite both sides: the exact requirement/AC/contract and exact sour
 ## Outputs
 
 1. Append a new numbered `## Phase N: Convergence` section to the end of `sdd_artifacts/<feature>/tasks.md`. Do not edit existing tasks or checkboxes. Include task IDs `CV001...`, severity, classification, requirement ID, exact files, proposed test-first remediation and verification command.
-2. Create `sdd_artifacts/<feature>/convergence-report.md` with date, status (`CONVERGED`/`PARTIAL`/`DIVERGED`), gap matrix, detailed findings, evidence references, constitution compliance and recommended order.
+2. Create `sdd_artifacts/<feature>/reports/` if needed and write `sdd_artifacts/<feature>/reports/convergence-report.md` with date, status (`CONVERGED`/`PARTIAL`/`DIVERGED`), gap matrix, detailed findings, evidence references, constitution compliance and recommended order.
 
 Do not implement fixes or change existing code/spec/contracts. Do not delete unrequested code. Stop after writing the report and appended tasks.

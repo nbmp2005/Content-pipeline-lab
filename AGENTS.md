@@ -75,9 +75,10 @@ Keep changes narrow and traceable to requirement IDs and task IDs. If new work i
 - BA evidence and requirements discovery: `docs/business/`
 - External source notes: `docs/references/`
 - Approved project knowledge: `kb/`
+- Project-wide KB change history: `kb/CHANGELOG.md`
 - Feature artifacts: `sdd_artifacts/<feature>/`
-- High-level project roadmap: `plans/`
-- Review reports: `reviews/`
+- Feature plans: `sdd_artifacts/<feature>/plan.md`
+- Feature verification evidence and reports: `sdd_artifacts/<feature>/reports/`
 - Application code: `src/`
 - Automated tests and fixtures: `tests/`
 - Downloaded/normalized source articles: `data/articles/`
