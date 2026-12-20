@@ -1,0 +1,19 @@
+# Feature intent
+
+- **Feature:** `scrape-markdown` (Scrape & Markdown)
+- **Created:** 2026-12-20 (workspace date)
+- **Status:** Specification and ASM-001 approved. Technical plan awaiting user approval.
+- **Request:** Build one small Python batch feature that retrieves public English OptiSigns Help Center articles, preserves source metadata, and saves clean Markdown.
+- **Requirement:** REQ-02, assignment §1, pp. 2–3. [Approved corpus and limit](../../docs/business/scope-and-requirements.md#approved-ingestion-direction)
+- **Actor and trigger:** A project operator starts a local ingestion run with a development limit or requests the full corpus.
+- **Modules:** [Source ingestion](../../kb/modules/source-ingestion.md) and [article normalization](../../kb/modules/article-normalization.md).
+- **Contracts and flow:** [Source article](../../kb/contracts/source-article.md), [normalized article](../../kb/contracts/normalized-article.md), and steps 1–2 of [initial ingestion](../../kb/flows/initial-ingestion.md).
+- **Dependencies and risks:** Public Help Center availability, pagination integrity and representative HTML fixtures. No blocker to specifying the feature.
+- **Scope boundary:** Save normalized articles locally. Provider selection, upload, assistant setup, delta sync, persistent sync state, Docker and deployment are deferred.
+
+| Stage | State | Skill | Required input | Output |
+| --- | --- | --- | --- | --- |
+| Intent | Registered | `$sdd-on scrape-markdown` | Approved BA and KB, feature request | This intent |
+| Specification | Approved | `$sdd-specify scrape-markdown` | Intent, assignment and KB evidence | Specification and requirements checklist |
+| Technical planning | Proposed for approval | `$sdd-plan scrape-markdown` | Approved specification and ASM-001 | [Feature plan](plan.md) |
+| Tasks, implementation and review | Pending preceding approvals | Repository SDD workflow | Approved specification, plan and tasks before behavior changes | Focused TDD evidence and scoped implementation |
