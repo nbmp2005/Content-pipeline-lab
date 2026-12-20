@@ -23,6 +23,8 @@ state/*.db
 state/*.sqlite
 state/*.sqlite3
 state/*.tmp
+state/sync-*.json
+state/sync-*.json.lock
 logs/
 *.log
 

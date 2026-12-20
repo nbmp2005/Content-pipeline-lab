@@ -1,0 +1,141 @@
+from pathlib import Path
+from unittest.mock import Mock
+
+import pytest
+from google.genai import types
+
+from src.assistant import ask_assistant
+
+STORE = "fileSearchStores/test-store"
+QUESTION = "How do I add a YouTube video?"
+URL = "https://support.optisigns.com/hc/en-us/articles/360051014713-How-to-Use-YouTube-with-OptiSigns"
+DOC_TITLE = "en-us-360051014713.md"
+ANSWER = f"- Open the YouTube app, paste the video URL, and save.\nArticle URL: {URL}"
+MISSING = "I couldn't verify an answer in the uploaded documentation."
+
+
+def document(article_url=URL, *, title=DOC_TITLE, state="STATE_ACTIVE", name="youtube"):
+    return types.Document(
+        name=f"{STORE}/documents/{name}", display_name=title, state=state,
+        custom_metadata=[types.CustomMetadata(key="article_url", string_value=article_url)],
+    )
+
+
+def reply(text, *contexts):
+    return types.GenerateContentResponse(candidates=[types.Candidate(
+        content=types.Content(parts=[types.Part(text=text)]),
+        grounding_metadata=types.GroundingMetadata(grounding_chunks=[
+            types.GroundingChunk(retrieved_context=types.GroundingChunkRetrievedContext(**context))
+            for context in contexts
+        ]),
+    )])
+
+
+@pytest.fixture
+def client():
+    gemini = Mock()
+    gemini.file_search_stores.documents.list.return_value = [document()]
+    gemini.models.generate_content.return_value = reply(ANSWER, {"title": DOC_TITLE})
+    return gemini
+
+
+def test_exact_assignment_prompt_and_only_the_selected_store(client):
+    extraction = Path(__file__).resolve().parents[1] / "docs/business/scope-and-requirements.md"
+    prompt = extraction.read_text(encoding="utf-8").split("### Prescribed system prompt", 1)[1]
+    expected = prompt.split("```text\n", 1)[1].split("\n```", 1)[0]
+
+    assert ask_assistant(client, STORE, QUESTION) == ANSWER
+
+    kwargs = client.models.generate_content.call_args.kwargs
+    assert kwargs["model"] == "gemini-3.1-flash-lite"
+    assert kwargs["contents"] == QUESTION
+    config = kwargs["config"]
+    assert config.system_instruction == expected
+    assert len(config.tools) == 1
+    assert config.tools[0].model_dump(exclude_none=True) == {
+        "file_search": {"file_search_store_names": [STORE]},
+    }
+    assert client.file_search_stores.documents.list.call_args.kwargs["parent"] == STORE
+
+
+@pytest.mark.parametrize("contexts", [[], [{"title": "another document"}]])
+def test_missing_or_unmapped_grounding_returns_limitation(client, contexts):
+    client.models.generate_content.return_value = reply(ANSWER, *contexts)
+
+    assert ask_assistant(client, STORE, QUESTION) == MISSING
+
+
+def test_pending_documents_cannot_support_citations(client):
+    client.file_search_stores.documents.list.return_value = [document(state="STATE_PENDING")]
+
+    assert ask_assistant(client, STORE, QUESTION) == MISSING
+
+
+def test_ambiguous_grounding_title_returns_limitation(client):
+    client.file_search_stores.documents.list.return_value = [document(), document(name="duplicate")]
+
+    assert ask_assistant(client, STORE, QUESTION) == MISSING
+
+
+def test_exact_resource_reference_resolves_duplicate_display_names(client):
+    client.file_search_stores.documents.list.return_value = [document(), document(name="duplicate")]
+    client.models.generate_content.return_value = reply(ANSWER, {"uri": f"{STORE}/documents/youtube"})
+
+    assert ask_assistant(client, STORE, QUESTION) == ANSWER
+
+
+def test_fabricated_article_citation_returns_limitation(client):
+    bad_url = "https://support.optisigns.com/hc/en-us/articles/999"
+    client.models.generate_content.return_value = reply(
+        f"{ANSWER}\nArticle URL: {bad_url}", {"title": DOC_TITLE},
+    )
+
+    assert ask_assistant(client, STORE, QUESTION) == MISSING
+
+
+def test_verified_inline_guide_link_is_emitted_as_an_article_url_line(client):
+    text = (
+        "*   Open the YouTube app, paste the video URL, and save.\n\n"
+        f"For details, see [How to Use YouTube with OptiSigns]({URL})."
+    )
+    client.models.generate_content.return_value = reply(text, {"title": DOC_TITLE})
+
+    assert ask_assistant(client, STORE, QUESTION) == f"{text}\nArticle URL: {URL}"
+
+
+def test_unverified_inline_article_link_cannot_be_combined_with_a_verified_citation(client):
+    unrelated = "https://support.optisigns.com/hc/en-us/articles/999"
+    client.models.generate_content.return_value = reply(
+        f"[Unverified article]({unrelated})\n{ANSWER}", {"title": DOC_TITLE},
+    )
+
+    assert ask_assistant(client, STORE, QUESTION) == MISSING
+
+
+def test_overlong_answer_links_to_the_verified_article(client):
+    detailed = "\n".join(f"{n}. Step {n}" for n in range(1, 7))
+    client.models.generate_content.return_value = reply(
+        f"{detailed}\nArticle URL: {URL}", {"title": DOC_TITLE},
+    )
+
+    result = ask_assistant(client, STORE, QUESTION)
+
+    assert "Step" not in result
+    assert result.splitlines()[-1] == f"Article URL: {URL}"
+
+
+def test_at_most_three_verified_citation_lines(client):
+    urls = [f"https://support.optisigns.com/hc/en-us/articles/{i}" for i in range(101, 105)]
+    client.file_search_stores.documents.list.return_value = [
+        document(url, title=f"guide-{i}", name=f"guide-{i}") for i, url in enumerate(urls)
+    ]
+    client.models.generate_content.return_value = reply(
+        "Use the guides.\n" + "\n".join(f"Article URL: {url}" for url in urls),
+        *[{"title": f"guide-{i}"} for i in range(4)],
+    )
+
+    result = ask_assistant(client, STORE, QUESTION)
+
+    assert [line for line in result.splitlines() if line.startswith("Article URL:")] == [
+        f"Article URL: {url}" for url in urls[:3]
+    ]
