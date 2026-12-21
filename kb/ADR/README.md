@@ -6,10 +6,10 @@ Use the [ADR template](template.md) when technical validation supports a proposa
 
 | Decision to validate | Evidence to consult |
 | --- | --- |
-| AI provider, indexing lifecycle and corpus coverage | [OQ-02](../../docs/business/scope-and-requirements.md#unresolved-for-review) and provider candidates in the [stack recommendation](../../docs/STACK-RECOMMENDATION.md#3-ai-provider-decision) |
-| Chunking and count evidence | [Chunking options](../../docs/STACK-RECOMMENDATION.md#4-chunking-strategy) |
-| Persistent state, comparison and recovery | [Sync state contract](../contracts/sync-state.md) and [sync requirements](../../docs/STACK-RECOMMENDATION.md#5-incremental-synchronization-requirements) |
+| AI Studio and provider chunk counts | Existing API store selection in Playground and the required screenshot remain unverified. Gemini omitted exact managed chunk counts. [Feature 02 evidence](../../sdd_artifacts/ai-indexing-assistant/reports/implementation-notes.md) |
+| Sync recovery | JSON and SHA-256 are implemented. Live replacement awaits verification. [Sync state contract](../contracts/sync-state.md) |
 
 | Accepted decision | Remaining verification |
 | --- | --- |
+| Gemini File Search with managed 512-token chunks, 100-token overlap, and `gemini-embedding-001` | [Indexing contract](../../sdd_artifacts/ai-indexing-assistant/contracts/gemini-indexing.md) |
 | [ADR 001 · Railway one-shot sync](001-railway-one-shot-sync.md) | Automatic cron execution. OQ-04’s host selection is resolved and the last-run evidence was verified signed out. |

@@ -8,7 +8,7 @@ Act as a senior Business Analyst for a documentation-grounded customer-support a
 
 ## 2. Project context
 
-The take-home assignment is `docs/assignment/take-home-requirements.pdf` (or the exact PDF filename present in that folder) and its extracted requirements at `docs/assignment/take-home-requirements.md`.
+The take-home assignment is `docs/assignment/OptiSigns_-_Fullstack_Intern_Take-Home_Test.pdf` and its extracted requirements at `docs/assignment/take-home-requirements.md`.
 
 Public Help Center: <https://support.optisigns.com/>
 

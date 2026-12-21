@@ -106,6 +106,44 @@ def test_verified_inline_guide_link_is_emitted_as_an_article_url_line(client):
     assert ask_assistant(client, STORE, QUESTION) == f"{text}\nArticle URL: {URL}"
 
 
+def test_canonicalizes_grounded_short_inline_link_from_deployment_response(client):
+    short = "https://support.optisigns.com/hc/en-us/articles/360051014713"
+    text = (
+        "* Open [OptiSigns](https://app.optisigns.com/) and add the YouTube app.\n"
+        f"For more details, see [How to Use YouTube with OptiSigns]({short})."
+    )
+    client.models.generate_content.return_value = reply(text, *[{"title": DOC_TITLE}] * 3)
+
+    assert ask_assistant(client, STORE, QUESTION) == f"{text.replace(short, URL)}\nArticle URL: {URL}"
+
+
+def test_canonicalizes_grounded_short_article_url_line(client):
+    short = "https://support.optisigns.com/hc/en-us/articles/360051014713"
+    client.models.generate_content.return_value = reply(ANSWER.replace(URL, short), {"title": DOC_TITLE})
+
+    assert ask_assistant(client, STORE, QUESTION) == ANSWER
+
+
+@pytest.mark.parametrize("suffix", ["999", "360051014713-different-slug", "360051014713?from=chat"])
+def test_rejects_noncanonical_links_other_than_exact_grounded_short_url(client, suffix):
+    cited = f"https://support.optisigns.com/hc/en-us/articles/{suffix}"
+    client.models.generate_content.return_value = reply(ANSWER.replace(URL, cited), {"title": DOC_TITLE})
+
+    assert ask_assistant(client, STORE, QUESTION) == MISSING
+
+
+def test_short_url_cannot_choose_between_two_grounded_canonical_urls(client):
+    short = "https://support.optisigns.com/hc/en-us/articles/360051014713"
+    client.file_search_stores.documents.list.return_value = [
+        document(), document(short + "-another-title", title="other.md", name="other"),
+    ]
+    client.models.generate_content.return_value = reply(
+        ANSWER.replace(URL, short), {"title": DOC_TITLE}, {"title": "other.md"},
+    )
+
+    assert ask_assistant(client, STORE, QUESTION) == MISSING
+
+
 def test_unverified_inline_article_link_cannot_be_combined_with_a_verified_citation(client):
     unrelated = "https://support.optisigns.com/hc/en-us/articles/999"
     client.models.generate_content.return_value = reply(

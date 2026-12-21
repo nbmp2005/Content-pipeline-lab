@@ -9,9 +9,9 @@
 | Chunk and embedding | A piece of a document indexed for retrieval and its numeric representation when the provider uses embeddings. Count local chunks separately from provider-reported chunks. |
 | Vector store and file search | The selected provider's document index and retrieval capability. |
 | Retrieval and citation | Finding relevant indexed content and linking the relevant source article using the prompt's `Article URL:` line. |
-| Content hash | Digest of a deterministic representation used to detect a change. The digest and canonical serialization are open for technical validation. |
+| Content hash | Digest of a deterministic representation used to detect a change. Sync uses SHA-256 over a deterministic JSON array of title, canonical URL, and Markdown body. |
 | Idempotency and delta sync | Safe repeated processing of the same state and a repeatable comparison that uploads only eligible new or changed articles. |
-| Indexing status | Evidence that an accepted upload has become available for retrieval or has failed. Exact provider statuses remain open. |
+| Indexing status | Evidence that an accepted upload has become available for retrieval or has failed. Gemini `STATE_ACTIVE` confirms availability. Failed and pending documents do not count as indexed. |
 | Manifest and watermark | A manifest stores article versions and provider mappings. A watermark marks a time-based progress boundary. The approved public scan uses content comparison. |
 | TDD and acceptance criteria | Test-driven development using Red, Green and Refactor. Acceptance criteria describe the observable conditions a feature must satisfy. |
 | ADR and UI | Architecture decision record and user interface. |

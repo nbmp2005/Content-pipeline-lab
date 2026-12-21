@@ -1,6 +1,6 @@
-# Planned quickstart
+# Scrape and Markdown quickstart
 
-These commands are for the implemented feature. Use Python 3.12 from the repository root. Add `requirements.txt` for HTTPX, Beautiful Soup and markdownify, and `requirements-dev.txt` for runtime requirements plus pytest when implementing the approved plan.
+These commands are for the implemented feature. Use Python 3.12 from the repository root. Install the checked-in `requirements-dev.txt` for the pinned runtime requirements and pytest.
 
 ```powershell
 python -m venv .venv
@@ -8,7 +8,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-## Explicit live runs after implementation
+## Public scrape commands
 
 The following commands contact the public Help Center. No credentials are needed. Use fresh output directories for each run whose results will be reviewed.
 

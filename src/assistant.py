@@ -17,7 +17,7 @@ SYSTEM_PROMPT = '''You are OptiBot, the customer-support bot for OptiSigns.com.
 • Cite up to 3 "Article URL:" lines per reply.'''
 
 _MISSING_EVIDENCE = "I couldn't verify an answer in the uploaded documentation."
-_ARTICLE_URL = re.compile(r"https://support\.optisigns\.com/hc/en-us/articles/\d+(?:-[^\s/?#]+)?")
+_ARTICLE_URL = re.compile(r"(https://support\.optisigns\.com/hc/en-us/articles/\d+)(?:-[^\s/?#]+)?")
 _MARKDOWN_ARTICLE_LINK = re.compile(r"\]\((https://support\.optisigns\.com/hc/[^/\s)]+/articles/[^\s)]+)\)")
 _CITATION = "Article URL:"
 _LIST_ITEM = re.compile(r"^\s*(?:[-+*•]|\d+[.)])\s+")
@@ -62,14 +62,29 @@ def ask_assistant(client: genai.Client, store_name: str, question: str) -> str:
         grounded_urls.add(url)
 
     lines = answer.strip().splitlines()
-    citations = [line.strip()[len(_CITATION):].strip() for line in lines if line.strip().startswith(_CITATION)]
+    citation_lines = {
+        index: line.strip()[len(_CITATION):].strip()
+        for index, line in enumerate(lines) if line.strip().startswith(_CITATION)
+    }
     inline_links = list(dict.fromkeys(_MARKDOWN_ARTICLE_LINK.findall(answer)))
-    if any(url not in grounded_urls for url in citations + inline_links):
-        return _MISSING_EVIDENCE
+    verified = {}
+    for url in dict.fromkeys([*citation_lines.values(), *inline_links]):
+        canonical = _verify_citation(url, grounded_urls)
+        if canonical is None:
+            return _MISSING_EVIDENCE
+        verified[url] = canonical
+
+    if inline_links:
+        lines = [_MARKDOWN_ARTICLE_LINK.sub(lambda link: f"]({verified[link[1]]})", line) for line in lines]
+    citations = []
+    for index, url in citation_lines.items():
+        canonical = verified[url]
+        lines[index] = lines[index].replace(url, canonical, 1)
+        citations.append(canonical)
     if not citations:
         if not inline_links:
             return _MISSING_EVIDENCE
-        citations = inline_links
+        citations = list(dict.fromkeys(verified[url] for url in inline_links))
         lines.extend(f"{_CITATION} {url}" for url in citations)
     if len(citations) > 3 or sum(bool(_LIST_ITEM.match(line)) for line in lines) > 5:
         links = list(dict.fromkeys(citations))[:3]
@@ -78,6 +93,17 @@ def ask_assistant(client: genai.Client, store_name: str, question: str) -> str:
         )
     return "\n".join(lines)
 
+
+def _verify_citation(url: str, grounded_urls: set[str]) -> str | None:
+    if url in grounded_urls:
+        return url
+    # The Help Center also accepts a URL containing just the article ID.
+    match = _ARTICLE_URL.fullmatch(url)
+    if match and match[1] == url:
+        matches = [canonical for canonical in grounded_urls if canonical.startswith(f"{url}-")]
+        if len(matches) == 1:
+            return matches[0]
+    return None
 
 def _match_document(
     context: types.GroundingChunkRetrievedContext, documents: list[types.Document],

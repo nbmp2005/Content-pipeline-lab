@@ -31,6 +31,6 @@ Zendesk access is anonymous and uses public listings. OptiSigns trial and produc
 | --- | --- |
 | Scheduled execution | Observe an automatic Railway trigger and the one-shot job’s outcome. |
 | Assistant demonstration | Capture the cited YouTube answer in Google AI Studio. |
-| Cloud indexing | Live replacement and full-corpus cloud indexing remain unverified. Existing submission evidence covers 31 active Gemini documents. [Feature 02 report](../sdd_artifacts/ai-indexing-assistant/reports/implementation-notes.md) |
+| Cloud indexing | Later deployment inventory confirms 399 active documents, with zero failed or pending. The historical full execution exited 1 and live replacement remains unverified. [Deployment evidence](../docs/evidence/railway-full-run.md) |
 
 See the [decision index](ADR/README.md) and the [deployment acceptance report](../sdd_artifacts/docker-deployment/reports/implementation-notes.md).

@@ -29,4 +29,4 @@ Discovery: limited | Pages: 1 | Discovered: 3 | Saved: 3 | Added: 0 | Updated: 0
 Finished: 2026-12-21T03:03:23.452896+00:00
 ```
 
-Daily cron is configured as `0 0 * * *` (00:00 UTC / 07:00 ICT). Automatic execution, live document replacement and full-corpus cloud indexing remain unverified.
+Daily cron is configured as `0 0 * * *` (00:00 UTC / 07:00 ICT). Automatic execution and live document replacement remain unverified. See the [historical full execution and later inventory](railway-full-run.md) for full-corpus evidence. This file preserves the second capped run.

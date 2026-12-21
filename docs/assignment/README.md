@@ -1,7 +1,3 @@
 # Assignment source
 
-Copy the original OptiSigns Fullstack Developer Intern Take-Home Test PDF into this directory. Preserve the original PDF unchanged.
-
-The BA discovery workflow should create `take-home-requirements.md` by extracting exact mandatory requirements, the verbatim system prompt, deliverables, grading criteria and timebox. Every extracted requirement should reference a PDF page/section.
-
-Do not treat the initial extraction as authoritative if a page image or table contains text missing from the extracted layer; inspect the original page.
+The [original five-page take-home PDF](OptiSigns_-_Fullstack_Intern_Take-Home_Test.pdf) controls submission and grading. The [requirements extraction](../business/scope-and-requirements.md) includes the prescribed prompt and grading breakdown. See the [submission audit](../submission-audit.md) for current evidence and gaps.

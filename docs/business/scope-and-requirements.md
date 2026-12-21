@@ -6,7 +6,7 @@ The take-home asks for a customer-support assistant grounded in uploaded OptiSig
 
 | ID | Requirement | PDF location |
 | --- | --- | --- |
-| REQ-01 | **OptiSigns warm-up completed.** The user confirmed the trial chat and supplied eight authenticated OptiBot observations. The separate instruction to open a free OpenAI or Google Gemini account remains unverified. | p. 2, §0. [Warm-up evidence](optibot-observations.md) |
+| REQ-01 | **OptiSigns warm-up completed.** The user confirmed the trial chat and supplied eight authenticated OptiBot observations. The user confirmed a Gemini Free Tier project and later verified Gemini API access. | p. 2, §0. [Warm-up evidence](optibot-observations.md) |
 | REQ-02 | Retrieve at least 30 articles from `support.optisigns.com`. Convert each to clean Markdown and save it to a Markdown file. `<slug>.md` is an example naming scheme. Preserve relative links, code blocks, and headings. Remove navigation and ads. Zendesk API access is an explicit hint. | pp. 2–3, §1 |
 | REQ-03 | Set up the assistant in OpenAI Playground or Google AI Studio and use the prescribed system prompt verbatim. | p. 3, §2 |
 | REQ-04 | Use a Python script to upload the Markdown via API to OpenAI Vector Store or the Gemini equivalent, so the files are available in the assistant's knowledge store. Manual UI upload is excluded. Choose a chunking strategy, explain it in the README, and log how many files and chunks were embedded. | p. 3, §2 |
@@ -54,8 +54,8 @@ The PDF states a **70-point pass bar**. The four base criteria total 70 points. 
 | ID | Status | Question and impact |
 | --- | --- | --- |
 | OQ-01 | Closed | Full public `en-us` corpus support approved, with a configurable development and testing limit and a submission minimum of 30 processed articles. |
-| OQ-02 | `UNKNOWN` | Which provider supports API uploads, the required UI screenshot, and verifiable file and chunk counts? Confirm limits and cost before deciding how much of the full corpus to index. |
+| OQ-02 | Partial | Gemini API upload and active-file counts were verified. The exact managed chunk count and AI Studio screenshot remain unavailable. [Submission audit](../submission-audit.md) |
 | OQ-03 | `UNKNOWN` | Is a broader screenshot set expected? §2 names one YouTube screenshot, while the deliverables table says “sample questions.” REQ-05 captures the explicit minimum. |
-| OQ-04 | `UNKNOWN` | Which public host will give the daily job persistent state and a reviewer-accessible logs or last-run artifact link? |
+| OQ-04 | Partial | Railway, persistent volume, and public manual execution artifacts were verified. Cron is configured, with no observed automatic execution. [Deployment evidence](../evidence/railway-full-run.md) |
 | OQ-05 | Closed | Eight user-reported interactions establish completion of the OptiSigns warm-up. Screenshots, exact timestamps, and independent account-state verification were unavailable. The provider-UI screenshot in REQ-05 remains pending. [Warm-up evidence](optibot-observations.md) |
 | OQ-06 | Closed | Anonymous cursor-paginated listings and content comparison are approved for daily delta sync. The earlier incremental export probe returned HTTP 401. [Source analysis](source-analysis.md#public-api) |
