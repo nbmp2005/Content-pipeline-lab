@@ -1,0 +1,36 @@
+# Railway deployment
+
+This service runs the Python sync once per trigger and exits. Complete the offline Docker checks, confirm Railway usage and volume costs, and obtain authorization for the deployment, store and article count before enabling the service.
+
+## Verify locally
+
+Use Docker with Linux containers and run from the repository root. The first build may fetch the base image and Python dependencies. Test containers run with networking disabled and use synthetic source and provider data.
+
+```powershell
+python -m pytest -q
+docker build -t content-pipeline .
+docker run --rm --network none content-pipeline --help
+$env:RUN_DOCKER_TESTS = '1'
+python -m pytest -q tests/test_docker_runtime.py
+Remove-Item Env:RUN_DOCKER_TESTS
+```
+
+## Configure one cron service
+
+1. Prepare a separate Gemini File Search Store and independently confirm that its document inventory is empty before pairing it with a new volume. For an existing deployment, retain the volume and its manifest for that exact store. Keep the 31-document submission store out of this setup.
+2. Add one Railway service from the repository and use the root `Dockerfile`. Select one replica in one region and set the restart policy to **Never**. Leave the public domain, port and health check unset.
+3. Attach one Railway Volume at `/data` before starting the app. The image writes Markdown to `/data/articles` and the store-scoped manifest to `/data/state`. Keep the same volume attached across runs.
+4. In Railway Variables, set `GEMINI_FILE_SEARCH_STORE` to the full `fileSearchStores/<id>` resource name. Set `API_KEY` or `GEMINI_API_KEY` as a runtime secret. A nonempty runtime `GEMINI_API_KEY` takes precedence when both are present.
+5. Use this Railway start command for an authorized three-article validation. Railway’s custom start command replaces the image command, so include the executable and all deployment arguments. The image default processes the full corpus. Keep the cap in place until a larger scope is approved.
+
+   ```text
+   python -u main.py --sync --deployment --state-dir /data/state --output-dir /data/articles --article-limit 3
+   ```
+
+6. Run twice with the same store, volume and scope. Confirm active indexing and exit `0` on the first run. If the source content is unchanged, the second should report skips with zero uploads and retirements. Leave `--allow-replacement` unset unless explicitly authorized. Enable `0 0 * * *` for a daily run at 00:00 UTC (07:00 in Vietnam) and verify a scheduled execution exits. Railway skips a trigger while the previous execution is still running. [Cron Jobs](https://docs.railway.com/cron-jobs) · [Volumes](https://docs.railway.com/volumes) · [Start command](https://docs.railway.com/deployments/start-command)
+
+## Recover state and collect evidence
+
+If storage or pairing fails, confirm the `/data` mount and its write access and restore the matching store/volume pair. Preserve the manifest and its pending entries. If the original state is unavailable, use an independently verified empty store with a fresh volume after authorization. If the provider refuses the request or reports a quota error, stop validation and retain the outcome in private logs.
+
+After an actual Railway execution, capture the observed outcome in `docs/evidence/railway-last-run.md`. Include the run ID, UTC start and finish, discovery and scope, added, updated, skipped, failed, unresolved and confirmed indexing counts, and the exit status. Keep raw logs private and omit API keys and private resource identifiers. Add the README link after the artifact exists, then verify signed-out access after authorized publication. [Railway logs](https://docs.railway.com/observability/logs)

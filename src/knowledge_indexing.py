@@ -55,9 +55,14 @@ class IndexingResult:
 def load_gemini_config(dotenv_path: Path = _DOTENV_PATH) -> GeminiConfig:
     """Validate local settings with the process environment taking precedence."""
     values = dotenv_values(dotenv_path, interpolate=False)
-    api_key = (os.environ.get("GEMINI_API_KEY", values.get("GEMINI_API_KEY")) or "").strip()
+    api_key = (
+        os.environ.get("GEMINI_API_KEY", "").strip()
+        or os.environ.get("API_KEY", "").strip()
+        or (values.get("GEMINI_API_KEY") or "").strip()
+        or (values.get("API_KEY") or "").strip()
+    )
     if not api_key:
-        raise GeminiSetupError("Set GEMINI_API_KEY in the environment or local .env.")
+        raise GeminiSetupError("Set GEMINI_API_KEY or API_KEY in the environment or local .env.")
 
     store_variable = "GEMINI_FILE_SEARCH_STORE"
     store_name = (os.environ.get(store_variable, values.get(store_variable)) or "").strip()

@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!.dockerignore
+!requirements.txt
+!main.py
+!src/
+src/**
+!src/article_normalization.py
+!src/incremental_sync.py
+!src/knowledge_indexing.py
+!src/source_ingestion.py

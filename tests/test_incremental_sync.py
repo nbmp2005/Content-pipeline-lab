@@ -178,6 +178,48 @@ def recovery_entry(path, *, phase="upload_prepared", prior=True, replacement=Tru
     return entry
 
 
+@pytest.mark.parametrize(
+    ("confirmed", "phase", "remote", "accepted"),
+    [
+        (False, None, [], True),
+        (True, None, [document()], True),
+        (False, None, [document()], False),
+        (True, None, [], False),
+        (True, None, [document(state="STATE_PENDING")], False),
+        (True, None, [document(), document(999, "untracked")], False),
+        (True, None, [document(), document()], False),
+        (True, "upload_prepared", [document(), document(suffix="fresh", attempt="attempt")], True),
+        (True, "upload_prepared", [document(suffix="fresh", attempt="attempt")], False),
+        (True, "retirement_prepared", [document(suffix="fresh", attempt="attempt")], True),
+        (True, "retirement_prepared", [document(suffix="fresh", attempt="wrong")], False),
+        (True, "retirement_prepared", [document(suffix="fresh", state="STATE_PENDING", attempt="attempt")], False),
+        (False, "upload_prepared", [document(suffix="fresh", state="STATE_PENDING", attempt="attempt")], True),
+        (False, "upload_prepared", [document(999, "fresh", attempt="attempt")], False),
+        (False, "upload_prepared", [document(suffix="fresh", attempt="attempt"), document(suffix="extra", attempt="attempt")], False),
+    ],
+)
+def test_deployment_pairing_accounts_for_entire_inventory(tmp_path, article_path, confirmed, phase, remote, accepted):
+    client = Mock()
+    documents = client.file_search_stores.documents
+    documents.list.return_value = remote
+    with sync.open_manifest(tmp_path, STORE) as manifest:
+        if confirmed:
+            seed_prior(manifest)
+        if phase:
+            pending = recovery_entry(article_path[1], phase=phase, prior=confirmed, replacement=confirmed)
+            manifest.publish({**manifest.state, "pending": {"en-us/101": pending}})
+        before = manifest.state
+        if accepted:
+            inventory = sync.load_deployment_inventory(client, manifest)
+            assert sum(map(len, inventory.values())) == len(remote)
+        else:
+            with pytest.raises(sync.SyncError, match="pairing"):
+                sync.load_deployment_inventory(client, manifest)
+        assert manifest.state == before
+    documents.delete.assert_not_called()
+    client.file_search_stores.upload_to_file_search_store.assert_not_called()
+
+
 def test_changed_article_without_retirement_authority_is_preserved(tmp_path, article_path, monkeypatch):
     upload = Mock()
     monkeypatch.setattr(indexing, "upload_document", upload)

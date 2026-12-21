@@ -176,6 +176,43 @@ def load_inventory(client: genai.Client, store: str) -> dict[str, list[types.Doc
     return inventory
 
 
+def load_deployment_inventory(client: genai.Client, manifest: SyncManifest) -> dict[str, list[types.Document]]:
+    """Verify every remote document against the manifest while its lock is held."""
+    inventory = load_inventory(client, manifest.store)
+    confirmed = manifest.state["confirmed"]
+    pending = manifest.state["pending"]
+    attempt_keys = {entry["attempt_id"]: key for key, entry in pending.items()}
+    seen_names = set()
+    confirmed_keys = set()
+    pending_documents = {}
+    active = types.DocumentState.STATE_ACTIVE
+
+    for key, documents in inventory.items():
+        for document in documents:
+            name = document.name
+            attempt = _metadata(document, "upload_attempt_id")
+            attempt_key = attempt_keys.get(attempt)
+            if name in seen_names or attempt_key not in (None, key):
+                raise SyncError("Store/manifest pairing has ambiguous document identities.")
+            seen_names.add(name)
+            if key in confirmed and name == confirmed[key]["document_name"]:
+                if document.state != active or attempt_key is not None:
+                    raise SyncError("Store/manifest pairing cannot verify a confirmed document.")
+                confirmed_keys.add(key)
+            elif (attempt_key == key and key not in pending_documents
+                  and pending[key].get("replacement_document_name") in (None, name)):
+                pending_documents[key] = document
+            else:
+                raise SyncError("Store/manifest pairing contains an untracked or ambiguous document.")
+
+    for key in confirmed.keys() - confirmed_keys:
+        replacement = pending_documents.get(key)
+        if (pending.get(key, {}).get("phase") != "retirement_prepared"
+                or replacement is None or replacement.state != active):
+            raise SyncError("Store/manifest pairing is missing a confirmed document.")
+    return inventory
+
+
 def classify_article(documents: list[types.Document], confirmed: dict | None, digest: str) -> str:
     if not documents and confirmed is None:
         return "new"

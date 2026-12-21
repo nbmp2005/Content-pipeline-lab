@@ -18,6 +18,9 @@ from src import knowledge_indexing as indexing
 from src.article_normalization import NormalizationError, normalize_article, save_markdown
 from src.source_ingestion import IngestionResult, SourceArticle, ingest_articles
 
+_DEPLOYMENT_ROOT = Path("/data")
+_MOUNT_INFO = Path("/proc/self/mountinfo")
+
 
 def _positive_limit(value: str) -> int:
     try:
@@ -27,6 +30,32 @@ def _positive_limit(value: str) -> int:
     if limit < 1:
         raise argparse.ArgumentTypeError("article limit must be a positive integer")
     return limit
+
+
+def _check_writable_directory(path: Path) -> None:
+    path.mkdir(parents=True, exist_ok=True)
+    with TemporaryFile(dir=path):
+        pass
+
+
+def _deployment_paths(state_dir: Path, output_dir: Path) -> tuple[Path, Path]:
+    try:
+        mounts = {fields[4] for line in _MOUNT_INFO.read_text(encoding="utf-8").splitlines()
+                  if len(fields := line.split()) > 4}
+    except OSError:
+        raise sync.SyncError("Could not verify a Linux volume mounted at /data.") from None
+    if _DEPLOYMENT_ROOT.as_posix() not in mounts:
+        raise sync.SyncError("Mount a persistent volume at /data.")
+
+    try:
+        paths = state_dir.resolve(), output_dir.resolve()
+        if any(_DEPLOYMENT_ROOT.resolve() not in path.parents for path in paths):
+            raise sync.SyncError("State and article directories must resolve inside /data.")
+        for path in paths:
+            _check_writable_directory(path)
+    except (OSError, RuntimeError):
+        raise sync.SyncError("State and article directories on /data must be writable.") from None
+    return paths
 
 
 def _report(
@@ -100,29 +129,35 @@ def main(argv: Sequence[str] | None = None, *, transport: httpx.BaseTransport | 
     mode.add_argument("--index", action="store_true", help="upload this run's Markdown to Gemini")
     mode.add_argument("--sync", action="store_true", help="sync only new and changed articles to an existing store")
     parser.add_argument("--state-dir", type=Path, default=Path("state"), help="directory for the persistent sync manifest")
+    parser.add_argument("--deployment", action="store_true", help="require a mounted /data volume and a paired store")
     parser.add_argument("--allow-replacement", action="store_true", help="allow sync to retire verified old versions")
     args = parser.parse_args(argv)
+    if args.deployment and not args.sync:
+        parser.error("--deployment requires --sync")
     if args.allow_replacement and not args.sync:
         parser.error("--allow-replacement requires --sync")
     with ExitStack() as resources:
         if args.sync:
             print(f"Run: {uuid4().hex} | Started: {datetime.now(UTC).isoformat()}")
             resources.callback(lambda: print(f"Finished: {datetime.now(UTC).isoformat()}"))
-        output_dir = args.output_dir
-        try:
-            output_dir.mkdir(parents=True, exist_ok=True)
-            # Check that this run can create files before requesting the first page.
-            with TemporaryFile(dir=output_dir):
-                pass
-        except (FileExistsError, NotADirectoryError):
-            parser.error("--output-dir must be a directory or a path that can become one")
-        except OSError as exc:
-            print(f"Output directory failure: {exc.strerror or exc}", file=sys.stderr)
-            return _report(
-                IngestionResult(status="incomplete"), saved=0, processing_failures=0,
-                index_results=[] if args.index else None,
-                sync_results=[] if args.sync else None,
-            )
+        if args.deployment:
+            try:
+                args.state_dir, args.output_dir = _deployment_paths(args.state_dir, args.output_dir)
+            except sync.SyncError as exc:
+                print(f"Deployment storage failure: {exc}", file=sys.stderr)
+                return _report(IngestionResult(status="incomplete"), saved=0, processing_failures=0, sync_results=[])
+        else:
+            try:
+                _check_writable_directory(args.output_dir)
+            except (FileExistsError, NotADirectoryError):
+                parser.error("--output-dir must be a directory or a path that can become one")
+            except OSError as exc:
+                print(f"Output directory failure: {exc.strerror or exc}", file=sys.stderr)
+                return _report(
+                    IngestionResult(status="incomplete"), saved=0, processing_failures=0,
+                    index_results=[] if args.index else None,
+                    sync_results=[] if args.sync else None,
+                )
         return _run_batch(args, transport, resources)
 
 
@@ -131,6 +166,7 @@ def _run_batch(
 ) -> int:
     gemini = config = store = None
     manifest = None
+    inventory = None
     index_results = [] if args.index else None
     if args.index or args.sync:
         try:
@@ -142,6 +178,8 @@ def _run_batch(
             gemini = resources.enter_context(indexing.open_gemini_client(config))
             if config.store_name:
                 store = indexing.resolve_store(gemini, config)
+            if args.deployment:
+                inventory = sync.load_deployment_inventory(gemini, manifest)
         except (sync.SyncError, indexing.GeminiSetupError, OSError, httpx.TransportError, httpx2.TransportError) as exc:
             _report_setup_error(exc)
             return _report(
@@ -178,7 +216,7 @@ def _run_batch(
     with httpx.Client(transport=transport, trust_env=False) as client:
         result = ingest_articles(client, process_article, limit=args.article_limit)
     if manifest is not None:
-        sync_results = _sync_saved(gemini, manifest, saved_articles, args.allow_replacement)
+        sync_results = _sync_saved(gemini, manifest, saved_articles, args.allow_replacement, inventory=inventory)
         return _report(result, saved=saved, processing_failures=processing_failures, sync_results=sync_results)
     if gemini is not None and config is not None and saved_articles:
         assert index_results is not None
@@ -209,16 +247,17 @@ def _report_setup_error(error: Exception) -> None:
 
 def _sync_saved(
     client: genai.Client, manifest: sync.SyncManifest, saved: list[tuple[SourceArticle, Path]],
-    allow_replacement: bool,
+    allow_replacement: bool, *, inventory: dict[str, list[genai.types.Document]] | None = None,
 ) -> list[sync.SyncOutcome]:
     outcomes = []
     if not saved:
         return outcomes
-    try:
-        inventory = sync.load_inventory(client, manifest.store)
-    except sync.SyncError as exc:
-        _report_setup_error(exc)
-        return outcomes
+    if inventory is None:
+        try:
+            inventory = sync.load_inventory(client, manifest.store)
+        except sync.SyncError as exc:
+            _report_setup_error(exc)
+            return outcomes
     print(f"Store: {manifest.store}")
     for article, path in saved:
         key = f"{article.locale}/{article.article_id}"

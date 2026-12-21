@@ -5,8 +5,9 @@ from unittest.mock import MagicMock, Mock
 
 import httpx
 import pytest
-from google.genai import types
+from google.genai import errors, types
 
+import main as pipeline
 from main import main
 from src import incremental_sync as sync
 from src import knowledge_indexing as indexing
@@ -351,6 +352,86 @@ def test_sync_requires_explicit_store_and_excludes_index(tmp_path, sync_provider
     assert requested == []
     submit.assert_not_called()
     assert "GEMINI_FILE_SEARCH_STORE" in capsys.readouterr().err
+
+
+@pytest.fixture
+def deployment_paths(tmp_path, monkeypatch):
+    root = tmp_path / "data"
+    root.mkdir()
+    mountinfo = tmp_path / "mountinfo"
+    mountinfo.write_text(f"23 22 0:18 / {root.as_posix()} rw - ext4 /dev/fixture rw\n", encoding="utf-8")
+    monkeypatch.setattr(pipeline, "_DEPLOYMENT_ROOT", root, raising=False)
+    monkeypatch.setattr(pipeline, "_MOUNT_INFO", mountinfo, raising=False)
+    return root, mountinfo
+
+
+@pytest.mark.parametrize("mode", [[], ["--index"]])
+def test_deployment_requires_sync(mode, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(["--deployment", *mode])
+    assert exc.value.code == 2
+    assert "--deployment requires --sync" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("problem", ["missing-mount", "unwritable-state", "escaped-output", "escaped-state"])
+def test_deployment_storage_failure_precedes_configuration(deployment_paths, problem, sync_provider, capsys):
+    root, mountinfo = deployment_paths
+    state, output = root / "state", root / "articles"
+    if problem == "missing-mount":
+        mountinfo.write_text("23 22 0:18 / / rw - ext4 /dev/fixture rw\n", encoding="utf-8")
+    elif problem == "unwritable-state":
+        state.write_text("this is a file", encoding="utf-8")
+    elif problem == "escaped-output":
+        output = root / ".." / "outside"
+    else:
+        state = root.parent / "outside"
+
+    config, submit, _, remote = sync_provider
+    transport, requested = mock_listing()
+    flags = ["--sync", "--deployment", "--state-dir", str(state), "--output-dir", str(output)]
+    assert main(flags, transport=transport) == 1
+    assert requested == []
+    config.assert_not_called()
+    submit.assert_not_called()
+    remote.list.assert_not_called()
+    remote.delete.assert_not_called()
+    assert not (root.parent / "outside").exists()
+    out, err = capsys.readouterr()
+    assert "Deployment storage failure" in err
+    assert "Discovery: incomplete" in out and "Exit: 1" in out
+
+
+@pytest.mark.parametrize("problem", ["untracked", "incomplete", "wrong-scope"])
+def test_deployment_rejects_invalid_pair_before_discovery(deployment_paths, problem, sync_provider, capsys):
+    root, _ = deployment_paths
+    state = root / "state"
+    _, submit, put, remote = sync_provider
+    put(999, "unseen")
+    if problem == "incomplete":
+        original = remote.list.side_effect
+
+        def pages(**kwargs):
+            yield from original(**kwargs)
+            raise errors.ServerError(503, {"error": {"message": "private inventory detail"}})
+
+        remote.list.side_effect = pages
+    elif problem == "wrong-scope":
+        state.mkdir()
+        resource = SYNC_STORE.split("/")[1]
+        (state / f"sync-{resource}.json").write_text(
+            json.dumps({"version": 1, "store": "fileSearchStores/another", "hash_scheme": "sha256-markdown-v1"}),
+            encoding="utf-8",
+        )
+
+    transport, requested = mock_listing()
+    flags = ["--sync", "--deployment", "--state-dir", str(state), "--output-dir", str(root / "articles")]
+    assert main(flags, transport=transport) == 1
+    assert requested == []
+    submit.assert_not_called()
+    remote.delete.assert_not_called()
+    out, err = capsys.readouterr()
+    assert "Exit: 1" in out and "Indexing setup failure" in err
+    assert "private inventory detail" not in err
 
 
 def test_sync_delta_and_unchanged_rerun(pages, tmp_path, sync_provider, capsys):

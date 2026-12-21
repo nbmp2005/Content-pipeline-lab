@@ -12,6 +12,7 @@ from src.source_ingestion import SourceArticle
 @pytest.fixture
 def dotenv_file(tmp_path, monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("API_KEY", raising=False)
     monkeypatch.delenv("GEMINI_FILE_SEARCH_STORE", raising=False)
     path = tmp_path / ".env"
     path.write_text(
@@ -39,6 +40,36 @@ def test_environment_overrides_dotenv(dotenv_file, monkeypatch):
     assert isinstance(config, indexing.GeminiConfig)
     assert config.api_key == "dummy-environment-key"
     assert config.store_name == "fileSearchStores/from-environment"
+
+
+@pytest.mark.parametrize(
+    ("gemini_env", "alias_env", "gemini_file", "alias_file", "expected"),
+    [
+        (None, "runtime-alias", "file-gemini", "file-alias", "runtime-alias"),
+        ("runtime-gemini", "runtime-alias", None, None, "runtime-gemini"),
+        (" ", " runtime-alias ", "file-gemini", None, "runtime-alias"),
+        (None, None, "file-gemini", "file-alias", "file-gemini"),
+        ("", " ", None, "file-alias", "file-alias"),
+        (" ", "", None, None, None),
+    ],
+)
+def test_gemini_key_precedence(dotenv_file, monkeypatch, gemini_env, alias_env, gemini_file, alias_file, expected):
+    variables = ("GEMINI_API_KEY", "API_KEY")
+    for name, value in zip(variables, (gemini_env, alias_env)):
+        if value is not None:
+            monkeypatch.setenv(name, value)
+    dotenv_file.write_text(
+        "".join(f"{name}={value}\n" for name, value in zip(variables, (gemini_file, alias_file)) if value),
+        encoding="utf-8",
+    )
+
+    if expected is None:
+        with pytest.raises(indexing.GeminiSetupError, match="GEMINI_API_KEY or API_KEY"):
+            indexing.load_gemini_config(dotenv_file)
+    else:
+        config = indexing.load_gemini_config(dotenv_file)
+        assert config.api_key == expected
+        assert expected not in repr(config)
 
 
 def test_blank_environment_store_unsets_optional_dotenv_value(dotenv_file, monkeypatch):
