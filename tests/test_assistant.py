@@ -1,9 +1,10 @@
 from contextlib import nullcontext
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 
+import httpx
 import pytest
-from google.genai import types
+from google.genai import errors, types
 
 from src import assistant
 from src.assistant import ask_assistant
@@ -59,6 +60,90 @@ def test_exact_assignment_prompt_and_only_the_selected_store(client):
         "file_search": {"file_search_store_names": [STORE]},
     }
     assert client.file_search_stores.documents.list.call_args.kwargs["parent"] == STORE
+
+
+def provider_error(code):
+    error_type = errors.ServerError if code >= 500 else errors.ClientError
+    return error_type(code, {"error": {"message": "private provider diagnostic"}})
+
+
+def test_generation_recovers_after_two_503s(client, monkeypatch):
+    delay = Mock()
+    monkeypatch.setattr(assistant, "sleep", delay, raising=False)
+    generate = client.models.generate_content
+    generate.side_effect = [provider_error(503), provider_error(503), generate.return_value]
+
+    assert ask_assistant(client, STORE, QUESTION) == ANSWER
+
+    assert delay.call_args_list == [call(1), call(2)]
+    assert generate.call_args_list == [generate.call_args] * 3
+    client.file_search_stores.documents.list.assert_called_once_with(parent=STORE)
+
+
+def test_generation_returns_temporary_error_after_retry_budget(client, monkeypatch):
+    delay = Mock()
+    monkeypatch.setattr(assistant, "sleep", delay, raising=False)
+    generate = client.models.generate_content
+    generate.side_effect = provider_error(503)
+
+    result = ask_assistant(client, STORE, QUESTION)
+
+    assert result == "Gemini is temporarily unavailable. Please try again shortly."
+    assert generate.call_count == 3
+    assert delay.call_args_list == [call(1), call(2)]
+    client.file_search_stores.documents.list.assert_not_called()
+
+
+def test_inventory_503_retries_inventory_without_regenerating(client, monkeypatch):
+    delay = Mock()
+    monkeypatch.setattr(assistant, "sleep", delay, raising=False)
+    listing = client.file_search_stores.documents.list
+
+    def interrupted_listing():
+        yield document()
+        raise provider_error(503)
+
+    listing.side_effect = [interrupted_listing(), [document()]]
+
+    assert ask_assistant(client, STORE, QUESTION) == ANSWER
+
+    client.models.generate_content.assert_called_once()
+    assert listing.call_args_list == [call(parent=STORE), call(parent=STORE)]
+    delay.assert_called_once_with(1)
+
+
+@pytest.mark.parametrize(
+    ("code", "message"),
+    [
+        (401, "Gemini authentication failed. Check your API key."),
+        (403, "Gemini denied access. Check your project and store permissions."),
+        (429, "Gemini rate limit or quota reached. Try again later."),
+        (400, "Gemini could not complete the request."),
+    ],
+)
+@pytest.mark.parametrize("stage", ["generation", "inventory"])
+def test_provider_errors_are_sanitized_and_not_retried(client, monkeypatch, code, message, stage):
+    delay = Mock()
+    monkeypatch.setattr(assistant, "sleep", delay, raising=False)
+    operation = (client.models.generate_content if stage == "generation"
+                 else client.file_search_stores.documents.list)
+    operation.side_effect = provider_error(code)
+
+    assert ask_assistant(client, STORE, QUESTION) == message
+
+    operation.assert_called_once()
+    delay.assert_not_called()
+
+
+def test_transport_error_is_distinct_from_missing_evidence(client, monkeypatch):
+    delay = Mock()
+    monkeypatch.setattr(assistant, "sleep", delay, raising=False)
+    client.models.generate_content.side_effect = httpx.ReadTimeout("private request URL")
+
+    assert ask_assistant(client, STORE, QUESTION) == "Could not reach Gemini. Please try again shortly."
+
+    client.models.generate_content.assert_called_once()
+    delay.assert_not_called()
 
 
 @pytest.mark.parametrize("contexts", [[], [{"title": "another document"}]])

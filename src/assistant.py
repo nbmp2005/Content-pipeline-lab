@@ -2,6 +2,9 @@
 
 import re
 import sys
+from collections.abc import Callable
+from time import sleep
+from typing import TypeVar
 
 import httpx
 import httpx2
@@ -23,30 +26,51 @@ _CITATION = "Article URL:"
 _LIST_ITEM = re.compile(r"^\s*(?:[-+*•]|\d+[.)])\s+")
 
 
+_PROVIDER_ERRORS = {
+    401: "Gemini authentication failed. Check your API key.",
+    403: "Gemini denied access. Check your project and store permissions.",
+    429: "Gemini rate limit or quota reached. Try again later.",
+    503: "Gemini is temporarily unavailable. Please try again shortly.",
+}
+_Result = TypeVar("_Result")
+
+
+def _retry_unavailable(request: Callable[[], _Result]) -> _Result:
+    for delay in (1, 2):
+        try:
+            return request()
+        except errors.APIError as exc:
+            if exc.code != 503:
+                raise
+            sleep(delay)
+    return request()
+
+
 def ask_assistant(client: genai.Client, store_name: str, question: str) -> str:
     """Query one store and return guidance only with verified article citations."""
     try:
-        response = client.models.generate_content(
-            model="gemini-3.1-flash-lite",
-            contents=question,
-            config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_PROMPT,
-                tools=[types.Tool(file_search=types.FileSearch(file_search_store_names=[store_name]))],
-            ),
+        config = types.GenerateContentConfig(
+            system_instruction=SYSTEM_PROMPT,
+            tools=[types.Tool(file_search=types.FileSearch(file_search_store_names=[store_name]))],
         )
+        response = _retry_unavailable(lambda: client.models.generate_content(
+            model="gemini-3.1-flash-lite", contents=question, config=config,
+        ))
         answer = response.text
         if not response.candidates or not answer:
             return _MISSING_EVIDENCE
         grounding = response.candidates[0].grounding_metadata
         if grounding is None or not grounding.grounding_chunks:
             return _MISSING_EVIDENCE
-        active_documents = [
+        active_documents = _retry_unavailable(lambda: [
             document for document in client.file_search_stores.documents.list(parent=store_name)
             if document.state == types.DocumentState.STATE_ACTIVE
             and document.name and document.name.startswith(f"{store_name}/documents/")
-        ]
-    except (errors.APIError, httpx.TransportError, httpx2.TransportError):
-        return _MISSING_EVIDENCE
+        ])
+    except errors.APIError as exc:
+        return _PROVIDER_ERRORS.get(exc.code, "Gemini could not complete the request.")
+    except (httpx.TransportError, httpx2.TransportError):
+        return "Could not reach Gemini. Please try again shortly."
 
     grounded_urls = set()
     for chunk in grounding.grounding_chunks:

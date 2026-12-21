@@ -52,6 +52,6 @@ python -m pytest -q -p no:cacheprovider --basetemp ".cache/pytest-$([guid]::NewG
 
 Railway mounts `/data` and runs once per trigger. Cron is set for 00:00 UTC daily. Gemini uses 512-token chunks, 100-token overlap, and `gemini-embedding-001`. Logs show indexed files and label missing chunk counts unavailable.
 
-[Railway and Docker setup](docs/RAILWAY-DEPLOYMENT.md) | [First-run log](docs/evidence/railway-first-run.md) | [Unchanged-run log](docs/evidence/railway-last-run.md) | [Full-run history](docs/evidence/railway-full-run.md) | [CLI results](sdd_artifacts/ai-indexing-assistant/reports/chatbot-demo.md)
+[Railway setup](docs/RAILWAY-DEPLOYMENT.md) | **Job logs** [First](docs/evidence/railway-first-run.md), [Unchanged](docs/evidence/railway-last-run.md), [Full](docs/evidence/railway-full-run.md) | [Assistant screenshot (CLI)](docs/evidence/assistant-cli-demo.png)
 
 Pending: AI Studio screenshot and automatic cron evidence. [Submission checklist](docs/submission-audit.md)
