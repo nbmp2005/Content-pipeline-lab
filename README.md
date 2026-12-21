@@ -20,4 +20,4 @@ Gemini manages chunking with a 512-token maximum and 100-token overlap, and embe
 
 Railway builds the Dockerfile from GitHub and runs one sync per invocation with a persistent `/data` volume. Daily cron is configured for 00:00 UTC. The first manual run indexed three articles and the second skipped all three. The automatic trigger remains unverified. [Deployment setup](docs/RAILWAY-DEPLOYMENT.md) · [First-run log](docs/evidence/railway-first-run.md) · [Last-run log](docs/evidence/railway-last-run.md)
 
-The cited Google AI Studio screenshot remains outstanding. [Assistant verification](sdd_artifacts/ai-indexing-assistant/reports/implementation-notes.md)
+Run `python -m src.assistant` with the existing submission store. The Google AI Studio screenshot remains outstanding. [Live demo results](sdd_artifacts/ai-indexing-assistant/reports/chatbot-demo.md)

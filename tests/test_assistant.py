@@ -1,10 +1,13 @@
+from contextlib import nullcontext
 from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
 from google.genai import types
 
+from src import assistant
 from src.assistant import ask_assistant
+from src import knowledge_indexing as indexing
 
 STORE = "fileSearchStores/test-store"
 QUESTION = "How do I add a YouTube video?"
@@ -139,3 +142,29 @@ def test_at_most_three_verified_citation_lines(client):
     assert [line for line in result.splitlines() if line.startswith("Article URL:")] == [
         f"Article URL: {url}" for url in urls[:3]
     ]
+
+
+def test_cli_answers_with_existing_store_and_skips_blank_input(monkeypatch, client, capsys):
+    replies = iter(["  ", QUESTION, "/quit"])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(replies))
+    monkeypatch.setattr(indexing, "load_gemini_config", lambda: indexing.GeminiConfig("test-key", STORE))
+    monkeypatch.setattr(indexing, "open_gemini_client", lambda config: nullcontext(client))
+    lookup = Mock(return_value=STORE)
+    monkeypatch.setattr(indexing, "resolve_store", lookup)
+    ask = Mock(return_value=ANSWER)
+    monkeypatch.setattr(assistant, "ask_assistant", ask)
+
+    assert assistant.main() == 0
+    assert lookup.call_args.args[1].store_name == STORE
+    ask.assert_called_once_with(client, STORE, QUESTION)
+    assert ANSWER in capsys.readouterr().out
+
+
+def test_cli_requires_configured_store_before_opening_client(monkeypatch, capsys):
+    monkeypatch.setattr(indexing, "load_gemini_config", lambda: indexing.GeminiConfig("test-key"))
+    open_client = Mock()
+    monkeypatch.setattr(indexing, "open_gemini_client", open_client)
+
+    assert assistant.main() == 1
+    open_client.assert_not_called()
+    assert "GEMINI_FILE_SEARCH_STORE" in capsys.readouterr().err

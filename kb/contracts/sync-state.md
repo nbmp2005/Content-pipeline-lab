@@ -1,6 +1,6 @@
 # Sync state
 
-Version 1. Owned by [incremental sync](../modules/incremental-sync.md). Storage format and atomic update mechanism remain open.
+Version 1. Owned by [incremental sync](../modules/incremental-sync.md). The implementation uses a store-scoped JSON manifest with atomic publication. Railway keeps it under `/data/state` on the persistent volume paired with the store. [Implementation contract](../../sdd_artifacts/incremental-sync/contracts/sync-manifest.md) · [Deployment decision](../ADR/001-railway-one-shot-sync.md)
 
 | Record | Required contents |
 | --- | --- |

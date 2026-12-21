@@ -1,11 +1,14 @@
 """Verification helper for grounded Gemini File Search answers."""
 
 import re
+import sys
 
 import httpx
 import httpx2
 from google import genai
 from google.genai import errors, types
+
+from src import knowledge_indexing as indexing
 
 SYSTEM_PROMPT = '''You are OptiBot, the customer-support bot for OptiSigns.com.
 • Tone: helpful, factual, concise.
@@ -97,3 +100,33 @@ def _canonical_url(document: types.Document) -> str | None:
         return None
     url = next(iter(urls))
     return url if url and _ARTICLE_URL.fullmatch(url) else None
+
+
+def main() -> int:
+    """Run an interactive API demonstration against a configured store."""
+    try:
+        config = indexing.load_gemini_config()
+        if not config.store_name:
+            raise indexing.GeminiSetupError("Set GEMINI_FILE_SEARCH_STORE to an existing store.")
+        with indexing.open_gemini_client(config) as client:
+            store_name = indexing.resolve_store(client, config)
+            print("Ask a Help Center question. Type /quit to exit.")
+            while True:
+                question = input("You: ").strip()
+                if question == "/quit":
+                    break
+                if question:
+                    print(ask_assistant(client, store_name, question))
+    except (EOFError, KeyboardInterrupt):
+        print()
+    except indexing.GeminiSetupError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    except (httpx.TransportError, httpx2.TransportError):
+        print("Could not reach Gemini to check the configured store.", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,6 +1,6 @@
 # Railway deployment
 
-This service runs the Python sync once per trigger and exits. Complete the offline Docker checks, confirm Railway usage and volume costs, and obtain authorization for the deployment, store and article count before enabling the service.
+This service runs the Python sync once per trigger and exits. The project owner verified two manual executions using a three-article scope. Railway is connected to GitHub, uses the repository Dockerfile, mounts `/data`, and has daily cron configured at 00:00 UTC. The automatic trigger has yet to be observed. [First run](evidence/railway-first-run.md) · [Last run](evidence/railway-last-run.md)
 
 ## Verify locally
 
@@ -16,6 +16,8 @@ Remove-Item Env:RUN_DOCKER_TESTS
 ```
 
 ## Configure one cron service
+
+For a new deployment, confirm Railway usage and volume costs and obtain authorization for the service, store and article scope before enabling it.
 
 1. Prepare a separate Gemini File Search Store and independently confirm that its document inventory is empty before pairing it with a new volume. For an existing deployment, retain the volume and its manifest for that exact store. Keep the 31-document submission store out of this setup.
 2. Add one Railway service from the repository and use the root `Dockerfile`. Select one replica in one region and set the restart policy to **Never**. Leave the public domain, port and health check unset.
@@ -33,4 +35,4 @@ Remove-Item Env:RUN_DOCKER_TESTS
 
 If storage or pairing fails, confirm the `/data` mount and its write access and restore the matching store/volume pair. Preserve the manifest and its pending entries. If the original state is unavailable, use an independently verified empty store with a fresh volume after authorization. If the provider refuses the request or reports a quota error, stop validation and retain the outcome in private logs.
 
-After an actual Railway execution, capture the observed outcome in `docs/evidence/railway-last-run.md`. Include the run ID, UTC start and finish, discovery and scope, added, updated, skipped, failed, unresolved and confirmed indexing counts, and the exit status. Keep raw logs private and omit API keys and private resource identifiers. Add the README link after the artifact exists, then verify signed-out access after authorized publication. [Railway logs](https://docs.railway.com/observability/logs)
+After an actual Railway execution, capture its outcome in `docs/evidence/railway-last-run.md`. Include the UTC start and finish, duration, discovery and scope, added, updated, skipped, failed, unresolved and confirmed indexing counts, and exit status when available. Label missing evidence and keep raw logs, credentials and private resource identifiers private. Verify the README link signed out after authorized publication. [Railway logs](https://docs.railway.com/observability/logs)

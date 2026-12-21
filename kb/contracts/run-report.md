@@ -13,3 +13,5 @@ Version 1. Owned by [scheduling and observability](../modules/scheduling-observa
 | Reviewer evidence | A link to daily job logs or the last-run artifact for submission |
 
 A source-page failure may fail a run independently of article failures. Do not count a pending upload as indexed. For example, a successful run discovering 30 unchanged articles reports 30 skips and zero additions, updates and newly indexed articles.
+
+A sanitized public summary is a snapshot of available run evidence. Label unavailable fields, preserve the observed outcome and exit status, and exclude raw logs, credentials and private resource identifiers. [Manual Railway run summary](../../docs/evidence/railway-last-run.md)
